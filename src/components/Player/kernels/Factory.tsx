@@ -6,23 +6,32 @@ function KernelFactory({
   src,
   config,
   videoRef,
+  onError,
 }: {
   kernel: string;
   src: string;
   config: unknown;
-  videoRef: React.RefObject<HTMLVideoElement>;
+  videoRef: React.RefObject<HTMLVideoElement | null>;
+  onError: (error: unknown) => void;
 }) {
-  const kernel = useCreation(() => {
-    return Registry.getInstance().genKernel(name);
-  }, [name]);
+  const kernel = useCreation(
+    () => Registry.getInstance().genKernel(name),
+    [name],
+  );
 
   useDebounceEffect(
     () => {
-      if (!kernel || !src) {
+      const video = videoRef.current;
+      if (!video || !src) return;
+      if (!kernel) {
+        onError(new Error('不支持该播放内核'));
         return;
       }
-      kernel.load({ src, config, video: videoRef.current as HTMLVideoElement });
-      // TODO: 错误提示
+      try {
+        kernel.load({ src, config, video, onError }).catch(onError);
+      } catch (error) {
+        onError(error);
+      }
       return () => {
         kernel.clean();
       };
@@ -31,7 +40,7 @@ function KernelFactory({
     { wait: 200 },
   );
 
-  return null as React.ReactNode;
+  return null;
 }
 
 export default KernelFactory;

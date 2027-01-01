@@ -7,10 +7,11 @@ class MpegtsKernel extends Kernel {
   load(props: Record<string, unknown>): Promise<mpegts.Player | null> {
     this.clean();
     this.props = props;
-    const { src, config, video } = this.props as {
+    const { src, config, video, onError } = this.props as {
       src: string;
       config: mpegts.Config;
       video: HTMLVideoElement;
+      onError: (error: Error) => void;
     };
     if (!src || !video) {
       this.props = null;
@@ -23,13 +24,12 @@ class MpegtsKernel extends Kernel {
     if (!player) {
       return Promise.resolve(null);
     }
-    player.attachMediaElement(video);
-    player.load();
-    // player.play();
     player.on(mpegts.Events.ERROR, (type, detail) => {
-      console.error(type, detail);
+      onError(new Error(`${type}: ${detail}`));
     });
     this.player = player;
+    player.attachMediaElement(video);
+    player.load();
     return Promise.resolve(player);
   }
 

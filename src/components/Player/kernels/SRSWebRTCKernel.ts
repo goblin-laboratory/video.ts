@@ -7,17 +7,18 @@ class SRSWebRTCKernel extends Kernel {
   load(props: Record<string, unknown>): Promise<SRSPlayer | null> {
     this.clean();
     this.props = props;
-    const { src, config, video } = this.props as {
+    const { src, config, video, onError } = this.props as {
       src: string;
       config: Player.SRSConfig;
       video: HTMLVideoElement;
+      onError: (error: unknown) => void;
     };
     if (!src || !video) {
       this.props = null;
       return Promise.resolve(null);
     }
     const player = new SRSPlayer(src, config);
-    const stream = player.subscribe();
+    const stream = player.subscribe(onError);
     video.pause();
     video.srcObject = stream;
     video.load();
