@@ -72,6 +72,11 @@ const useStyles = createStyles(({ css }) => ({
         justify-items: stretch;
       }
       .ant-segmented .ant-segmented-thumb { opacity: 0; }
+      .ant-segmented-item:has(input:checked) {
+        background: var(--ant-segmented-item-selected-bg);
+        color: var(--ant-segmented-item-selected-color);
+        box-shadow: var(--ant-box-shadow-tertiary);
+      }
       .ant-segmented .ant-segmented-item-label { font-size: 13px; }
     }
   `,
