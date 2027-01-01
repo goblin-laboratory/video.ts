@@ -65,9 +65,14 @@ const useStyles = createStyles(({ css }) => ({
   `,
   cardBody: css`
     padding: 16px;
-    @media (max-width: 640px) {
-      .ant-segmented-group { flex-wrap: wrap; }
-      .ant-segmented-item { flex-basis: 50%; font-size: 13px; }
+    @media (max-width: 800px) {
+      .ant-segmented .ant-segmented-group {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        justify-items: stretch;
+      }
+      .ant-segmented .ant-segmented-thumb { opacity: 0; }
+      .ant-segmented .ant-segmented-item-label { font-size: 13px; }
     }
   `,
   sourceLabel: css`
