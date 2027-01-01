@@ -2,9 +2,9 @@ import { useCreation } from 'ahooks';
 import { Card, Input, Segmented } from 'antd';
 import { createStyles } from 'antd-style';
 import { useEffect, useState } from 'react';
+import Player from './components/Player';
 import { LivePlayerSkin } from './components/PlayerSkin/LivePlayerSkin';
 import { PlaybackPlayerSkin } from './components/PlayerSkin/PlaybackPlayerSkin';
-import Player from './components/Player';
 
 const useStyles = createStyles(({ css }) => ({
   appContainer: css`
@@ -17,6 +17,9 @@ const useStyles = createStyles(({ css }) => ({
     padding: 40px 24px 80px;
     position: relative;
     overflow-x: hidden;
+    @media (max-width: 480px) {
+      padding: 16px 8px;
+    }
 
     &::before {
       content: '';
@@ -62,6 +65,27 @@ const useStyles = createStyles(({ css }) => ({
   `,
   cardBody: css`
     padding: 16px;
+    @media (max-width: 800px) {
+      .ant-segmented .ant-segmented-group {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        justify-items: stretch;
+      }
+      .ant-segmented .ant-segmented-thumb { opacity: 0; }
+      .ant-segmented-item:has(input:checked) {
+        background: var(--ant-segmented-item-selected-bg);
+        color: var(--ant-segmented-item-selected-color);
+        box-shadow: var(--ant-box-shadow-tertiary);
+      }
+      .ant-segmented .ant-segmented-item-label { font-size: 13px; }
+    }
+  `,
+  sourceLabel: css`
+    position: absolute;
+    top: 12px;
+    color: #fff;
+    font-size: 12px;
+    text-shadow: 0 1px 4px #000;
   `,
   urlInput: css`
     margin-top: 12px;
@@ -304,7 +328,20 @@ const App = () => {
                 {selectedOption.mode === 'live' ? (
                   <LivePlayerSkin />
                 ) : (
-                  <PlaybackPlayerSkin />
+                  <PlaybackPlayerSkin
+                    persistent={
+                      <span
+                        className={styles.sourceLabel}
+                        style={{ right: 12 }}
+                      >
+                        video.ts
+                      </span>
+                    }
+                  >
+                    <span className={styles.sourceLabel} style={{ left: 12 }}>
+                      {selectedOption.label}
+                    </span>
+                  </PlaybackPlayerSkin>
                 )}
               </Player>
             ) : (

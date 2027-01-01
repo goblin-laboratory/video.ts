@@ -7,6 +7,9 @@ export default function SkinCenter({
     <div
       style={{
         position: 'absolute',
+        pointerEvents: 'none',
+        paddingBottom: 'clamp(0px, 200px - 50cqw, 44px)',
+        boxSizing: 'border-box',
         top: 0,
         left: 0,
         width: '100%',

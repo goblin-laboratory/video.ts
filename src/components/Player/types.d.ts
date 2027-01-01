@@ -1,7 +1,6 @@
 declare namespace Player {
   type State = {
-    // prevented: boolean;
-    // playing: boolean;
+    autoplay: 'muted' | 'blocked' | null;
     loading: boolean;
     paused: boolean;
     ended: boolean;
@@ -9,7 +8,7 @@ declare namespace Player {
     waiting: boolean;
     duration: number;
     currentTime: number;
-    buffered: TimeRanges;
+    buffered: TimeRanges | null;
     muted: boolean;
     volume: number;
     playbackRate: number;

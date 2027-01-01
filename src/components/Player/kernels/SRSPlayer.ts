@@ -3,7 +3,7 @@ function getHost(url: string) {
     const u = new URL(url);
     return u.host;
   } catch (_errMsg) {
-    return global.location.host;
+    return location.host;
   }
 }
 
@@ -14,7 +14,7 @@ function getAPI(
   if (config.api) {
     return config.api;
   }
-  const protocol = config.protocol || global.location.protocol;
+  const protocol = config.protocol || location.protocol;
   const host = config.host || getHost(url);
   const pathname = config.pathname || '/rtc/v1/play/';
 
@@ -47,15 +47,17 @@ export default class SRSPlayer {
     // return this;
   }
 
-  subscribe() {
+  subscribe(onError: (error: unknown) => void) {
     if (!this.url) {
       return null;
     }
     this.unsubscribe();
-    this.createRTCPeerConnection();
-    this.connectPeerConnection().catch(() => {
-      // TODO: 异常处理
-    });
+    const pc = this.createRTCPeerConnection();
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'failed')
+        onError(new Error('WebRTC 连接失败'));
+    };
+    this.connectPeerConnection().catch(onError);
     return this.stream;
   }
 
@@ -105,13 +107,6 @@ export default class SRSPlayer {
       this.trackList.push(event.track);
     };
 
-    // pc.onconnectionstatechange = (event) => {
-    //   console.log(`${event.type}: ${event.target.connectionState}`);
-    //   // if ('disconnected' === event.target.connectionState) {
-    //   //   onDisconnect();
-    //   // }
-    // };
-
     this.pc = pc;
     return this.pc;
   }
@@ -154,7 +149,7 @@ export default class SRSPlayer {
     pc.onconnectionstatechange = () => {};
 
     try {
-      pc.getSenders().forEach((it) => pc.removeTrack(it));
+      for (const sender of pc.getSenders()) pc.removeTrack(sender);
     } catch (_errMsg) {}
     try {
       pc.close();
@@ -181,7 +176,7 @@ export default class SRSPlayer {
     });
   }
 
-  sendRequest(url: string, opts: any) {
+  sendRequest(url: string, opts: RequestInit) {
     return fetch(url, {
       mode: 'cors',
       headers: { 'Content-Type': 'application/json' },

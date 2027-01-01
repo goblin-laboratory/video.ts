@@ -1,33 +1,21 @@
-import { useDeepCompareLayoutEffect, useReactive } from 'ahooks';
-import { merge } from 'es-toolkit';
-export default useVideoState;
+import { useReactive } from 'ahooks';
 
-function useVideoState(src?: string) {
-  const state = useReactive<Player.State>(getInitialState());
-  useDeepCompareLayoutEffect(() => {
-    merge(state, getInitialState(src));
-  }, [src]);
-  return state;
-}
-
-function getInitialState(src?: string) {
-  return {
-    prevented: false,
+export default function useVideoState(src: string) {
+  return useReactive<Player.State>({
+    autoplay: null,
     loading: Boolean(src),
-    playing: false,
-    paused: false,
+    paused: true,
     ended: false,
     seeking: false,
     waiting: false,
     duration: 0,
     currentTime: 0,
-    buffered: null as unknown as TimeRanges,
+    buffered: null,
     muted: false,
     volume: 1,
     playbackRate: 1,
     pip: false,
     fullscreen: false,
-    error: null as Error,
-    videoMuted: false,
-  };
+    error: null,
+  });
 }

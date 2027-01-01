@@ -1,17 +1,18 @@
-import { AutoHide } from './AutoHide';
 import CenterPlayButton from './CenterPlayButton';
 import PlaybackPlayerBar from './PlaybackPlayerBar';
+import PlayerSkin, { type MediaSkinProps } from './PlayerSkin';
 
 export function PlaybackPlayerSkin({
   children,
-}: {
-  children?: React.ReactNode;
-}) {
+  persistent,
+  actions,
+  extra,
+}: MediaSkinProps) {
   return (
-    <AutoHide>
+    <PlayerSkin persistent={persistent}>
       {children}
       <CenterPlayButton />
-      <PlaybackPlayerBar />
-    </AutoHide>
+      <PlaybackPlayerBar actions={actions} extra={extra} />
+    </PlayerSkin>
   );
 }

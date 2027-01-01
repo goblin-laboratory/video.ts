@@ -1,260 +1,144 @@
-import {
+﻿import {
   CaretRightOutlined,
   FullscreenExitOutlined,
   FullscreenOutlined,
   PauseOutlined,
+  ReloadOutlined,
 } from '@ant-design/icons';
-import { useMemoizedFn } from 'ahooks';
-import type { MenuProps } from 'antd';
-import { Button, Dropdown, Slider, Space, Typography, theme } from 'antd';
+import { Button, Dropdown } from 'antd';
 import { createStyles } from 'antd-style';
-import { useContext, useMemo, useState } from 'react';
+import { useContext, useState } from 'react';
 import Player from '../Player';
+import { useControls } from './AutoHide';
+import PlaybackProgress, {
+  type Drag,
+  formatDuration,
+} from './PlaybackProgress';
 import TooltipButton from './TooltipButton';
 import VolumeControl from './VolumeControl';
-
-function formatDuration(ms: number): string {
-  const seconds = Math.floor(ms / 1000);
-  const minutes = Math.floor(seconds / 60);
-  const hours = Math.floor(minutes / 60);
-  const remainingSeconds = seconds % 60;
-  const remainingMinutes = minutes % 60;
-
-  if (hours > 0) {
-    return `${hours}:${String(remainingMinutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
-  }
-  return `${remainingMinutes}:${String(remainingSeconds).padStart(2, '0')}`;
-}
 
 type PlayerBarProps = {
   actions?: React.ReactNode;
   extra?: React.ReactNode;
 };
 
-const progressSliderStyles = {
-  trackStyle: { backgroundColor: '#FF0000' },
-  handleStyle: { borderColor: '#FF0000', backgroundColor: '#FF0000' },
-  activeDotStyle: { borderColor: '#FF0000' },
-  railStyle: { backgroundColor: 'rgba(255,255,255,0.3)' },
-};
+const rateItems = [0.25, 0.5, 1, 1.25, 1.5, 2].map((rate) => ({
+  key: String(rate),
+  label: `${rate}x`,
+}));
 
-function PlaybackPlayerBar({ actions = null, extra = null }: PlayerBarProps) {
-  const { videoRef, state } = useContext(Player.Context);
-  const [seekingValue, setSeekingValue] = useState<number | null>(null);
-  const el = videoRef?.current as HTMLVideoElement | null;
-
-  const currentMs = Math.max(0, (seekingValue ?? state.currentTime) * 1000);
-  const durationMs = Math.max(0, state.duration * 1000);
-  const showProgress = Number.isFinite(state.duration) && state.duration > 0;
-
-  const handleTogglePlay = useMemoizedFn(() => {
-    try {
-      if (!el) return;
-      if (state.ended) {
-        el.currentTime = 0;
-      }
-      if (state.paused || state.ended) {
-        void el.play();
-      } else {
-        el.pause();
-      }
-    } catch (error) {
-      console.error('切换播放状态失败', error);
-    }
-  });
-
-  const handleSeekCommit = useMemoizedFn((value: number) => {
-    try {
-      if (!el || !showProgress) return;
-      const target = Math.min(state.duration, Math.max(0, value));
-      el.currentTime = target;
-      setSeekingValue(null);
-    } catch (error) {
-      console.error('设置播放进度失败', error);
-    }
-  });
-
-  const handleRateChange = useMemoizedFn((rate: number) => {
-    try {
-      if (!el) return;
-      el.playbackRate = rate;
-    } catch (error) {
-      console.error('设置倍速失败', error);
-    }
-  });
-
-  const handleToggleFullscreen = useMemoizedFn(async () => {
-    try {
-      if (!el) return;
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      } else {
-        await el.requestFullscreen();
-      }
-    } catch (error) {
-      console.error('切换全屏失败', error);
-    }
-  });
-
-  const rateItems: MenuProps['items'] = useMemo(
-    () =>
-      [0.5, 1, 1.25, 1.5, 2].map((r) => ({
-        key: String(r),
-        label: `${r}x`,
-        onClick: () => handleRateChange(r),
-      })),
-    [handleRateChange],
-  );
-
-  const { token } = theme.useToken();
+export default function PlaybackPlayerBar({ actions, extra }: PlayerBarProps) {
+  const { state, commands } = useContext(Player.Context);
+  const { setMenuOpen } = useControls();
+  const [drag, setDrag] = useState<Drag | null>(null);
   const { styles } = useStyles();
+  const { duration } = state;
+  const time = drag?.time ?? state.currentTime;
 
   return (
     <div className={styles.playerBar}>
-      <div className={styles.progressRow}>
-        <div className={styles.progressContainer}>
-          <Slider
-            min={0}
-            max={Math.max(0, state.duration || 0)}
-            step={0.1}
-            value={seekingValue ?? (showProgress ? state.currentTime : 0)}
-            onChange={(v: number | [number, number]) =>
-              setSeekingValue(Number(v))
-            }
-            onChangeComplete={(v: number | [number, number]) =>
-              handleSeekCommit(Number(v))
-            }
-            tooltip={{
-              formatter: (v) =>
-                v == null ? '' : formatDuration(Number(v) * 1000),
-              open: false,
-            }}
-            disabled={!showProgress}
-            {...progressSliderStyles}
-          />
-        </div>
-      </div>
+      <PlaybackProgress
+        duration={duration}
+        buffered={state.buffered}
+        value={time}
+        pointerId={drag?.pointerId}
+        onDrag={setDrag}
+        onSeek={commands.seek}
+      />
 
-      <div className={styles.spaceBetween}>
-        <Space size={token.sizeXXS} align="center">
-          <TooltipButton
-            title={state.paused || state.ended ? '播放' : '暂停'}
-            icon={
-              state.paused || state.ended ? (
-                <CaretRightOutlined />
-              ) : (
-                <PauseOutlined />
-              )
-            }
-            onClick={handleTogglePlay}
-          />
-
-          <VolumeControl sliderWidth={100} />
-
-          <Typography.Text className={styles.timeText}>
-            {formatDuration(currentMs)} /{' '}
-            {durationMs > 0 ? formatDuration(durationMs) : '--:--'}
-          </Typography.Text>
-
-          {actions}
-        </Space>
-
-        <Space size={token.sizeXXS} align="center">
-          <Dropdown
-            menu={{ items: rateItems }}
-            placement="topRight"
-            trigger={['click']}
+      <div className={styles.controls}>
+        <TooltipButton
+          title={state.ended ? '重播' : state.paused ? '播放' : '暂停'}
+          icon={
+            state.ended ? (
+              <ReloadOutlined />
+            ) : state.paused ? (
+              <CaretRightOutlined />
+            ) : (
+              <PauseOutlined />
+            )
+          }
+          onClick={commands.togglePlay}
+        />
+        <VolumeControl />
+        <span className={styles.time}>
+          {formatDuration(time)} /{' '}
+          {duration ? formatDuration(duration) : '--:--'}
+        </span>
+        {actions}
+        <Dropdown
+          menu={{
+            items: rateItems,
+            selectable: true,
+            selectedKeys: [String(state.playbackRate)],
+            onClick: ({ key }) => commands.setPlaybackRate(Number(key)),
+            style: { maxHeight: 'min(40cqw, 70dvh)', overflowY: 'auto' },
+          }}
+          placement="topRight"
+          trigger={['click']}
+          onOpenChange={setMenuOpen}
+        >
+          <Button
+            type="text"
+            style={{ color: 'white', marginLeft: 'auto' }}
+            className={styles.speed}
+            aria-label={`倍速 ${state.playbackRate}x`}
           >
-            <Button
-              type="text"
-              style={{
-                color: '#fff',
-                fontSize: token.fontSizeLG,
-                fontWeight: 'normal',
-              }}
-            >
-              {state.playbackRate?.toFixed(2).replace(/\.00$/, '')}x
-            </Button>
-          </Dropdown>
-
-          <TooltipButton
-            title={state.fullscreen ? '退出全屏' : '全屏'}
-            icon={
-              state.fullscreen ? (
-                <FullscreenExitOutlined />
-              ) : (
-                <FullscreenOutlined />
-              )
-            }
-            onClick={handleToggleFullscreen}
-          />
-
-          {extra}
-        </Space>
+            {state.playbackRate}x
+          </Button>
+        </Dropdown>
+        <TooltipButton
+          title={state.fullscreen ? '退出全屏' : '全屏'}
+          icon={
+            state.fullscreen ? (
+              <FullscreenExitOutlined />
+            ) : (
+              <FullscreenOutlined />
+            )
+          }
+          onClick={commands.toggleFullscreen}
+        />
+        {extra}
       </div>
     </div>
   );
 }
 
-export default PlaybackPlayerBar;
-
-// function TooltipButton({
-//   title,
-//   icon,
-//   onClick,
-// }: {
-//   title: string;
-//   icon: React.ReactNode;
-//   onClick: () => void;
-// }) {
-//   const { token } = theme.useToken();
-//   return (
-//     <Tooltip title={title}>
-//       <Button
-//         type="text"
-//         // size="large"
-//         icon={icon}
-//         onClick={onClick}
-//         style={{ color: '#fff', fontSize: token.fontSizeXL }}
-//       />
-//     </Tooltip>
-//   );
-// }
-
 const useStyles = createStyles(({ token, css }) => ({
-  playerBar: {
-    position: 'absolute',
-    left: 0,
-    bottom: 0,
-    width: '100%',
-    padding: `${token.paddingXS}px ${token.paddingSM}px`,
-    background: 'transparent',
-    color: token.colorWhite,
-    fontSize: token.fontSizeLG,
-    boxSizing: 'border-box',
-    userSelect: 'none',
-  },
-  progressRow: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 8,
-  },
-  progressContainer: css`
-    flex: 1;
-    padding-right: 8px;
-    .ant-slider-handle::after {
-      box-shadow: 0 0 0 2px #FF0000 !important;
-      background-color: #FF0000 !important;
+  playerBar: css`
+    position: absolute;
+    inset: auto 0 0;
+    padding: ${token.paddingXS}px ${token.paddingSM}px;
+    background: linear-gradient(transparent, rgba(0,0,0,.75));
+    color: white;
+    user-select: none;
+    font-variant-numeric: tabular-nums;
+    @container (max-width: 480px) {
+      padding: 0 8px 4px;
     }
   `,
-  timeText: {
-    color: '#fff',
-  },
-  spaceBetween: {
-    display: 'flex',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 0,
-  },
+  controls: css`
+    display: flex;
+    align-items: center;
+    gap: ${token.sizeXXS}px;
+    @container (max-width: 480px) {
+      gap: 0;
+    }
+  `,
+  time: css`
+    font-size: ${token.fontSize}px;
+    white-space: nowrap;
+    @container (max-width: 480px) {
+      font-size: 12px;
+    }
+  `,
+  speed: css`
+    && {
+      font-size: ${token.fontSizeLG}px;
+      @container (max-width: 480px) {
+        padding-inline: 6px;
+        font-size: 14px;
+      }
+    }
+  `,
 }));

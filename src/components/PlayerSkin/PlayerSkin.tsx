@@ -1,7 +1,20 @@
 import { AutoHide } from './AutoHide';
 
-function PlayerSkin({ children }: { children: React.ReactNode }) {
-  return <AutoHide>{children}</AutoHide>;
-}
+type PlayerSkinProps = {
+  children?: React.ReactNode;
+  persistent?: React.ReactNode;
+};
 
-export default PlayerSkin;
+export type MediaSkinProps = PlayerSkinProps & {
+  actions?: React.ReactNode;
+  extra?: React.ReactNode;
+};
+
+export default function PlayerSkin({ children, persistent }: PlayerSkinProps) {
+  return (
+    <>
+      <AutoHide>{children}</AutoHide>
+      {persistent}
+    </>
+  );
+}

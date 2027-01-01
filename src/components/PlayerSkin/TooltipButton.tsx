@@ -14,7 +14,7 @@ export default function TooltipButton({
     <Tooltip title={title}>
       <Button
         type="text"
-        // size="large"
+        aria-label={title}
         icon={icon}
         onClick={onClick}
         style={{ color: '#fff', fontSize: token.fontSizeXL }}
